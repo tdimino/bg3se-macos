@@ -7,6 +7,7 @@
 #include "lua_json.h"
 #include "logging.h"
 
+#include <errno.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -68,9 +69,18 @@ static const char *json_parse_number(lua_State *L, const char *json) {
         while (*json >= '0' && *json <= '9') json++;
     }
 
-    char *endptr;
-    double num = strtod(start, &endptr);
-    lua_pushnumber(L, num);
+    // A number with no fraction or exponent is a Lua integer, as on Windows:
+    // as a float, 1 turns into "1.0" when a mod concatenates it.
+    if (strcspn(start, ".eE") >= (size_t)(json - start)) {
+        errno = 0;
+        long long integer = strtoll(start, NULL, 10);
+        if (errno == 0) {
+            lua_pushinteger(L, (lua_Integer)integer);
+            return json;
+        }
+    }
+
+    lua_pushnumber(L, strtod(start, NULL));
     return json;
 }
 
