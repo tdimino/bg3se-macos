@@ -90,9 +90,10 @@ int lua_osiris_get_listener_count(void);
 OsirisListener *lua_osiris_get_listener(int index);
 
 /**
- * Reset all listeners (for cleanup).
+ * Drop listeners registered since the first session started. Call before the
+ * session events fire. Listeners from bootstrap scripts are kept.
  */
-void lua_osiris_reset_listeners(void);
+void lua_osiris_reset_session_listeners(lua_State *L);
 
 /**
  * Reset all custom functions (for session cleanup).

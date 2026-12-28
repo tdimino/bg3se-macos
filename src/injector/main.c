@@ -57,6 +57,7 @@ extern "C" {
 // Osiris modules
 #include "osiris_types.h"
 #include "osiris_functions.h"
+#include "osi_db_row.h"
 #include "custom_functions.h"
 #include "pattern_scan.h"
 #include "safe_memory.h"
@@ -1453,10 +1454,8 @@ static void osi_push_typed_value(lua_State *L, mach_vm_address_t tv) {
  *   node   = *( *(factory+0x08) + (nodeId-1)*8 ); dbId = *(node+0x18);
  *   dbmgr  = *(base+0x9f5b0);  db = *( *(dbmgr+0x08) + (dbId-1)*8 ) (CReteDBase);
  *   colCount = *(db+0x40); facts list @ db+0x10 sentinel, begin=*(db+0x18),
- *   node.next @ +0x08, CTuple @ node+0x10. CTuple is a
- *   COsiSOOList<COsiTypedValue,8> (size @ +0x80, cap @ +0x84): values are
- *   inline at the tuple base when cap < 9, else *(tuple+0x00) is a heap
- *   pointer. Column i COsiTypedValue @ values + i*0x10.
+ *   node.next @ +0x08, CTuple @ node+0x10 = { values*, u64 size, u32 cap }.
+ *   Column i COsiTypedValue @ values + i*0x10.
  */
 /* Resolve a database def -> (RETE fact node, CReteDBase, column count).
  * Shared by the Facts reader and the Wave 7 A5 delete path. Returns false
@@ -1523,25 +1522,6 @@ static bool osi_db_resolve(void *def, void **outNode, void **outDb,
     *outDb = db;
     *outColCount = colCount;
     return true;
-}
-
-/* Locate the value array of a stored fact. CTuple (inline at listnode+0x10)
- * is a COsiSOOList<COsiTypedValue,8>: size @ +0x80, cap @ +0x84; values are
- * stored INLINE at the tuple base when cap < 9, else the tuple base holds a
- * heap pointer. Returns 0 on read failure. */
-static mach_vm_address_t osi_db_tuple_values(mach_vm_address_t listNode,
-                                             uint32_t *outSize) {
-    mach_vm_address_t tuple = listNode + 0x10;
-    uint32_t tsize = 0, tcap = 0;
-    safe_memory_read_u32(tuple + 0x80, &tsize);
-    safe_memory_read_u32(tuple + 0x84, &tcap);
-    *outSize = tsize;
-    if (tcap >= 9) {
-        void *heap = NULL;
-        safe_memory_read_pointer(tuple, &heap);
-        return (mach_vm_address_t)heap;
-    }
-    return tuple;
 }
 
 /* Compare Lua stack slots 2..(1+nfilter) against a stored value array.
@@ -3225,6 +3205,7 @@ static bool deferred_session_init_tick(void) {
     entity_events_set_transition(false);
 
     // Step 5: Fire events + state transition (calls into mod Lua code)
+    lua_osiris_reset_session_listeners(L);
     events_fire(L, EVENT_STATS_STRUCTURE_LOADED);
     events_fire(L, EVENT_STATS_LOADED);
     persist_restore_all(L);

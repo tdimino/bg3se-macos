@@ -77,9 +77,9 @@ libOsirisBase = &`_OsiFunctionMan` − 0x9f348, or dlsym `_ReteNodeFactory`):
    - `count = u32 @ db+0x20`; `first = ptr @ db+0x18`; end sentinel = `db+0x10`.
    - list node: `__next_ = ptr @ n+0x08`; **CTuple value @ n+0x10**.
    - iterate: `n = first; while (n != db+0x10) { tuple = n+0x10; n = *(n+0x08); }`.
-6. **CTuple** = `COsiSOOList<COsiTypedValue,8>`:
-   - `size = u32 @ tuple+0x80`; `cap = u32 @ tuple+0x84`;
-   - `data = (cap < 9) ? (tuple+0x00) : *(tuple+0x00)`; column i at `data + i*0x10`.
+6. **CTuple** (stored rows, checked live on 7398727: 498 of 498 sampled):
+   - `values = ptr @ tuple+0x00`; `size = u64 @ tuple+0x08`; `cap = u32 @ tuple+0x10`.
+   - column i at `values + i*0x10`.
 7. **COsiTypedValue** (16 bytes): `typeId = u16 @ tv+0x08`; `value = 8 bytes @ tv+0x00`
    (char* for STRING/GUIDSTRING & custom GUID subtypes; int64 for INTEGER; float for REAL).
    Read *(tv+0x00) as ptr → C string for string types; else numeric.
