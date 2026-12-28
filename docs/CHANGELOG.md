@@ -13,6 +13,31 @@ Each entry includes:
 
 ---
 
+## [Unreleased] — Combat Extender applies its boosts (2026-12-28)
+
+Combat Extender loaded cleanly but stopped at the first `EnteredCombat`, so no
+enemy was boosted. Checked in real fights on 4.1.1.7398727.
+
+### Fixed
+
+- **`DisplayName.NameKey` was missing and the component stride was wrong**
+  (`src/entity/component_offsets.h`) — `NameKey.Handle.Handle` now returns the
+  loca handle. The stride is 0x20, not 0x40; `TitleHandle` moves to 0x10.
+- **`Stats.SpellCastingAbility` returned a number** — it is now the `AbilityId`
+  label. Scripts that compare it with a number must change.
+- **`Ext.Json.Parse` returned whole numbers as floats** (`src/lua/lua_json.c`) —
+  `1` became `"1.0"` when a mod built a boost string from it.
+- **Osiris listeners piled up on each save load** (`src/lua/lua_osiris.c`) —
+  listeners added after the first session starts are dropped before the next
+  session's events fire. Listeners from bootstrap scripts stay.
+- **GUID lookups returned entity handles from the previous session**
+  (`src/entity/entity_system.c`) — the engine's UUID map answers every lookup.
+- **`Osi.DB_*:Get` could return a number for a GUID, or skip a row**
+  (`src/osiris/osi_db_row.h`) — a stored row is `{values*, size, cap}`. The old
+  reader took size and cap from bytes after the row.
+
+---
+
 ## [Unreleased] — v0.44.0 post-release review follow-ups (2026-09-15)
 
 Four independent reviews of the v0.44.0 diff (one Codex gpt-5.6-sol reviewer,
