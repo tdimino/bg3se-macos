@@ -23,6 +23,8 @@
 #include "../core/safe_memory.h"
 #include "../core/logging.h"
 #include "../lifetime/lifetime.h"
+#include "../strings/fixed_string.h"
+#include "../enum/enum_registry.h"
 
 #include <limits.h>
 #include <math.h>
@@ -417,6 +419,33 @@ int component_property_read_def(lua_State *L, void *componentPtr,
             } else {
                 lua_pushnil(L);
             }
+            return 1;
+        }
+
+        case FIELD_TYPE_TRANSLATEDSTRING: {
+            // Same shape as Windows: NameKey.Handle.Handle is the loca handle.
+            // An unreadable handle is "" so GetTranslatedString() returns "".
+            uint32_t index = 0;
+            const char *handle = NULL;
+            if (safe_memory_read_u32((mach_vm_address_t)addr, &index)) {
+                handle = fixed_string_resolve(index);
+            }
+            lua_createtable(L, 0, 1);
+            lua_createtable(L, 0, 1);
+            lua_pushstring(L, handle ? handle : "");
+            lua_setfield(L, -2, "Handle");
+            lua_setfield(L, -2, "Handle");
+            return 1;
+        }
+
+        case FIELD_TYPE_ABILITY_ID: {
+            uint8_t val = 0;
+            const char *label = NULL;
+            const EnumTypeInfo *info = enum_registry_find_by_name("AbilityId");
+            if (info && safe_memory_read((mach_vm_address_t)addr, &val, sizeof(val))) {
+                label = enum_find_label(info->registry_index, val);
+            }
+            lua_pushstring(L, label);  // NULL pushes nil
             return 1;
         }
 

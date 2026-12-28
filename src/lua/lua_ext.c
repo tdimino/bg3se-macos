@@ -887,6 +887,8 @@ static const char* field_type_to_string(FieldType type) {
         case FIELD_TYPE_INT32_ARRAY:  return "integer[]";
         case FIELD_TYPE_FLOAT_ARRAY:  return "number[]";
         case FIELD_TYPE_DYNAMIC_ARRAY:return "table";
+        case FIELD_TYPE_TRANSLATEDSTRING:return "TranslatedString";
+        case FIELD_TYPE_ABILITY_ID:   return "string";
         default:                      return "any";
     }
 }
@@ -2128,6 +2130,14 @@ void lua_ext_register_global_helpers(lua_State *L) {
         "  AssertNotNil(e, 'Host entity')\n"
         "  local h = e.Health\n"
         "  AssertNotNil(h, 'Health component')\n"
+        "end)\n"
+        "BG3SE_AddTest(2, 'Entity.WindowsShapes', function()\n"
+        "  local guid = Osi.GetHostCharacter()\n"
+        "  local e = Ext.Entity.Get(guid)\n"
+        "  local key = e.DisplayName.NameKey.Handle.Handle\n"
+        "  AssertType(key, 'string', 'DisplayName.NameKey.Handle.Handle')\n"
+        "  assert(#key > 0, 'host name handle is empty')\n"
+        "  AssertType(e.Stats.SpellCastingAbility, 'string', 'Stats.SpellCastingAbility')\n"
         "end)\n"
         "BG3SE_AddTest(2, 'Level.IsReady', function()\n"
         "  AssertType(Ext.Level.IsReady, 'function', 'Level.IsReady')\n"

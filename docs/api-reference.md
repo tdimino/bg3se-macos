@@ -140,7 +140,7 @@ Components with property layouts return proxy userdata that supports direct prop
 | `entity.Stats.AbilityModifiers` | int32[7] | Computed ability modifiers |
 | `entity.Stats.Skills` | int32[18] | All skill values |
 | `entity.Stats.ProficiencyBonus` | int32 | Proficiency bonus |
-| `entity.Stats.SpellCastingAbility` | uint8 | Primary casting ability |
+| `entity.Stats.SpellCastingAbility` | string | Primary casting ability label, e.g. `"Intelligence"` |
 
 #### Level Component
 
