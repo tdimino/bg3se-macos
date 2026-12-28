@@ -63,7 +63,7 @@ static EntityWorldPtr g_EntityWorld = NULL;
 static void *g_MainBinaryBase = NULL;
 static bool g_Initialized = false;
 
-// Cached GUID → EntityHandle mappings
+// GUID of each handle seen, for the reverse lookup
 #define GUID_CACHE_SIZE 256
 static struct {
     char guid[64];
@@ -814,12 +814,9 @@ EntityHandle entity_get_by_guid(const char *guid_str) {
     // This handles character entity GUIDs that have prefixes
     const char *uuid_str = extract_uuid_from_guid(guid_str);
 
-    // Check cache first (use original guid_str for exact match)
-    for (int i = 0; i < g_GuidCacheCount; i++) {
-        if (strcmp(g_GuidCache[i].guid, guid_str) == 0) {
-            return g_GuidCache[i].handle;
-        }
-    }
+    // Always ask the engine's map: a save load recreates every entity with a
+    // new handle, so a handle cached by GUID goes stale. g_GuidCache only
+    // answers the reverse lookup.
 
     // Try to get UUID mapping singleton if not cached
     if (!g_UuidMappingComponent && g_TryGetUuidMappingSingleton && g_EntityWorld) {
@@ -888,12 +885,17 @@ EntityHandle entity_get_by_guid(const char *guid_str) {
                 // Found it!
                 EntityHandle handle = hashmap->Values.buf[keyIndex];
 
-                // Cache for future lookups
-                if (g_GuidCacheCount < GUID_CACHE_SIZE) {
-                    strncpy(g_GuidCache[g_GuidCacheCount].guid, guid_str, 63);
-                    g_GuidCache[g_GuidCacheCount].guid[63] = '\0';
-                    g_GuidCache[g_GuidCacheCount].handle = handle;
-                    g_GuidCacheCount++;
+                // Remember the current handle for the reverse lookup
+                int slot = 0;
+                while (slot < g_GuidCacheCount &&
+                       strcmp(g_GuidCache[slot].guid, guid_str) != 0) {
+                    slot++;
+                }
+                if (slot < GUID_CACHE_SIZE) {
+                    strncpy(g_GuidCache[slot].guid, guid_str, 63);
+                    g_GuidCache[slot].guid[63] = '\0';
+                    g_GuidCache[slot].handle = handle;
+                    if (slot == g_GuidCacheCount) g_GuidCacheCount++;
                 }
 
                 LOG_ENTITY_DEBUG("GUID lookup SUCCESS: %s -> handle=0x%llx", guid_str, (unsigned long long)handle);
@@ -1199,6 +1201,9 @@ int entity_retry_typeid_discovery(void) {
 
 // Called from SessionLoaded event handler to retry TypeId discovery
 void entity_on_session_loaded(void) {
+    // Fetch the UUID map again on the first lookup of the new session.
+    g_UuidMappingComponent = NULL;
+
     if (g_TypeIdDiscoveryComplete) {
         LOG_ENTITY_DEBUG("SessionLoaded: TypeId discovery already complete");
         return;
