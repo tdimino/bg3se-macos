@@ -37,6 +37,7 @@ static const char* field_type_to_lua_type(FieldType type) {
         case FIELD_TYPE_DOUBLE:
             return "number";
         case FIELD_TYPE_FIXEDSTRING:
+        case FIELD_TYPE_ABILITY_ID:
         case FIELD_TYPE_GUID:
             return "string";
         case FIELD_TYPE_ENTITY_HANDLE:

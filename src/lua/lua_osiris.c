@@ -301,12 +301,18 @@ OsirisListener *lua_osiris_get_listener(int index) {
     return &osiris_listeners[index];
 }
 
-void lua_osiris_reset_listeners(void) {
-    // Currently uncalled. If this is ever wired up (e.g. session teardown),
-    // the stored callback_refs must be luaL_unref'd against the owning
-    // lua_State first — zeroing the count alone leaks up to
-    // MAX_OSIRIS_LISTENERS registry entries per reset.
-    osiris_listener_count = 0;
+void lua_osiris_reset_session_listeners(lua_State *L) {
+    // Bootstrap scripts run once per process, so their listeners must stay.
+    // SessionLoaded handlers run on every load and register again, so drop
+    // everything added after the first session started.
+    static int bootstrap_count = -1;
+    if (bootstrap_count < 0) bootstrap_count = osiris_listener_count;
+
+    while (osiris_listener_count > bootstrap_count) {
+        osiris_listener_count--;
+        luaL_unref(L, LUA_REGISTRYINDEX,
+                   osiris_listeners[osiris_listener_count].callback_ref);
+    }
 }
 
 void lua_osiris_reset_custom_functions(lua_State *L) {

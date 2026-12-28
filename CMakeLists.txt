@@ -437,6 +437,7 @@ if(BUILD_TESTS)
         tests/tier0/test_guid_lookup.c
         tests/tier0/test_persistentvars.c
         tests/tier0/test_json_proxies.c
+        tests/tier0/test_osiris_session.c
         tests/tier0/test_arm64_prologue.c
         tests/tier0/test_enum_ext.c
         tests/tier0/test_osi_hook_abi.c
@@ -450,6 +451,8 @@ if(BUILD_TESTS)
         src/lua/lua_context.c
         src/lua/lua_persistentvars.c
         src/lua/lua_json.c
+        src/lua/lua_osiris.c
+        src/osiris/custom_functions.c
         src/hooks/arm64_decode.c
         src/hooks/arm64_hook.c
         src/enum/enum_registry.c

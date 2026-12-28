@@ -465,6 +465,22 @@ TEST(json_stringify_proxy_is_stack_balanced) {
     lua_close(L);
 }
 
+// A mod that concatenates a parsed 1 must get "1", not "1.0".
+TEST(json_parse_whole_numbers_are_integers) {
+    lua_State *L = luaL_newstate();
+    ASSERT_NOT_NULL(json_parse_value(L, "[1, -7, 0.1, 2.0, 1e3, 99999999999999999999]"));
+    const int expect_integer[] = {1, 1, 0, 0, 0, 0};
+    for (int i = 0; i < 6; i++) {
+        lua_rawgeti(L, -1, i + 1);
+        ASSERT_TRUE(lua_isnumber(L, -1));
+        ASSERT_EQ(lua_isinteger(L, -1), expect_integer[i]);
+        lua_pop(L, 1);
+    }
+    lua_rawgeti(L, -1, 2);
+    ASSERT_STR_EQ(lua_tostring(L, -1), "-7");
+    lua_close(L);
+}
+
 void register_json_proxy_tests(void) {
     printf("[json_proxies]\n");
     RUN_TEST(json_stringify_pairs_proxy_is_not_null);
@@ -486,4 +502,5 @@ void register_json_proxy_tests(void) {
     RUN_TEST(json_stringify_numeric_key_golden);
     RUN_TEST(json_stringify_failure_paths_are_stack_balanced);
     RUN_TEST(json_stringify_proxy_is_stack_balanced);
+    RUN_TEST(json_parse_whole_numbers_are_integers);
 }

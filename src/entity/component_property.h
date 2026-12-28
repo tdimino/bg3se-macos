@@ -42,6 +42,8 @@ typedef enum {
     FIELD_TYPE_INT32_ARRAY,     // Fixed-size int32 array
     FIELD_TYPE_FLOAT_ARRAY,     // Fixed-size float array
     FIELD_TYPE_DYNAMIC_ARRAY,   // Dynamic Array<T> with runtime size
+    FIELD_TYPE_TRANSLATEDSTRING, // TranslatedString -> {Handle={Handle=string}}
+    FIELD_TYPE_ABILITY_ID,      // uint8_t AbilityId -> enum label
 } FieldType;
 
 // ============================================================================

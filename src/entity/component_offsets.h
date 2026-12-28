@@ -94,7 +94,7 @@ static const ComponentPropertyDef g_StatsComponent_Properties[] = {
     { "AbilityModifiers",    0x20, FIELD_TYPE_INT32_ARRAY, 7, true },  // Matches Abilities indexing
     { "Skills",              0x3C, FIELD_TYPE_INT32_ARRAY, 18, true },
     { "ProficiencyBonus",    0x84, FIELD_TYPE_INT32,       0, true },
-    { "SpellCastingAbility", 0x88, FIELD_TYPE_UINT8,       0, true },
+    { "SpellCastingAbility", 0x88, FIELD_TYPE_ABILITY_ID,  0, true },
     { "ArmorType",           0x94, FIELD_TYPE_INT32,       0, true },
     { "ArmorType2",          0x98, FIELD_TYPE_INT32,       0, true },
     { "UnarmedAttackAbility",0x9C, FIELD_TYPE_UINT8,       0, true },
@@ -865,22 +865,22 @@ static const ComponentLayoutDef g_AttributeBoostComponent_Layout = {
 // ============================================================================
 // DisplayNameComponent (eoc::DisplayNameComponent)
 // From: BG3Extender/GameDefinitions/Components/Visual.h:64-70
-// ARM64 Verified: Size 0x40 (via Ghidra AddComponent<eoc::DisplayNameComponent>)
-// Note: Contains two TranslatedStrings (complex - handle + version = ~32 bytes each)
+// Size 0x20: ghidra/offsets/components/COMPONENT_SIZES_EOC_CORE.md. The size is
+// the array stride, so a wrong value returns another entity's name.
+// Two TranslatedStrings of 0x10 bytes each (see staticdata_layouts.c).
 // ============================================================================
 
 static const ComponentPropertyDef g_DisplayNameComponent_Properties[] = {
-    // TranslatedString Name at 0x00 (Handle + Version = ~32 bytes on ARM64)
-    { "NameHandle",   0x00, FIELD_TYPE_FIXEDSTRING, 0, true },  // TranslatedString.Handle
-    // TranslatedString Title at 0x20
-    { "TitleHandle",  0x20, FIELD_TYPE_FIXEDSTRING, 0, true },  // TranslatedString.Handle
+    { "NameKey",      0x00, FIELD_TYPE_TRANSLATEDSTRING, 0, true },
+    { "NameHandle",   0x00, FIELD_TYPE_FIXEDSTRING, 0, true },  // Raw index of NameKey
+    { "TitleHandle",  0x10, FIELD_TYPE_FIXEDSTRING, 0, true },  // TranslatedString.Handle
 };
 
 static const ComponentLayoutDef g_DisplayNameComponent_Layout = {
     .componentName = "eoc::DisplayNameComponent",
     .shortName = "DisplayName",
     .componentTypeIndex = 0,
-    .componentSize = 0x40,    // ARM64 verified via Ghidra
+    .componentSize = 0x20,    // ARM64 verified via Ghidra
     .properties = g_DisplayNameComponent_Properties,
     .propertyCount = sizeof(g_DisplayNameComponent_Properties) / sizeof(g_DisplayNameComponent_Properties[0]),
 };
